@@ -1047,6 +1047,8 @@ function renderDups(v) {
 
 /* Team & assignment (lead) */
 let teamOff = null, teamK = 2, teamShuffle = true; // teamOff: emails unticked under "Who screens"
+// the Team tab's confirm/edit boxes sit under the reviewer table: bring them into view (off-screen on phones)
+function showTeamBox(html) { const a = $("#rmArea"); a.innerHTML = html; a.scrollIntoView({ behavior: "smooth", block: "center" }); }
 function renderTeam(v) {
   const emails = P.emails || []; const st = assignmentStatus();
   if (!teamOff) teamOff = new Set(A ? emails.filter(e => !A.emails.includes(e)) : []);
@@ -1108,16 +1110,16 @@ function renderTeam(v) {
     const add = x => { if (emails.includes(x)) { toast("Already in the team."); return; } saveProject({ emails: FB.arrayUnion(x) }).then(() => toast(`Added ${x}. Send them the link.`)); };
     const fix = emailTypoFix(e);
     if (!fix) return add(e);
-    $("#rmArea").innerHTML = `<div class="note"><p><b>${esc(e)}</b> looks like a typo. Did you mean <b>${esc(fix)}</b>?</p><div class="row" style="margin-top:8px"><button class="primary" id="typoFix">Add ${esc(fix)}</button><button id="typoKeep">Add as typed</button></div></div>`;
+    showTeamBox(`<div class="note"><p><b>${esc(e)}</b> looks like a typo. Did you mean <b>${esc(fix)}</b>?</p><div class="row" style="margin-top:8px"><button class="primary" id="typoFix">Add ${esc(fix)}</button><button id="typoKeep">Add as typed</button></div></div>`);
     $("#typoFix").onclick = () => add(fix); $("#typoKeep").onclick = () => add(e);
   };
   v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
     const e = b.dataset.edit; const m = memberByEmail[e]; const n = (P.assignCounts || {})[e] || 0;
-    $("#rmArea").innerHTML = `<div class="note"><form id="editForm" style="display:grid;gap:8px">
+    showTeamBox(`<div class="note"><form id="editForm" style="display:grid;gap:8px">
       <label><span class="label">Change ${esc(e)} to</span><input type="email" id="editEmail" value="${esc(b.dataset.fix || e)}" style="width:100%" required></label>
       ${n ? `<p class="small">Their ${n} assigned papers move to the new email.</p>` : ""}
       ${m ? `<p class="small">${esc(m.name)} already signed in with ${esc(e)}. After the change that account loses access, and they sign in with the new email instead.${m.done ? " Decisions they made with the old account will no longer count." : ""}</p>` : ""}
-      <div class="row"><button class="primary">Save</button><button type="button" id="editNo">Cancel</button></div></form></div>`;
+      <div class="row"><button class="primary">Save</button><button type="button" id="editNo">Cancel</button></div></form></div>`);
     const inp = $("#editEmail"); inp.focus(); inp.select();
     $("#editNo").onclick = render;
     $("#editForm").onsubmit = ev => {
@@ -1130,7 +1132,7 @@ function renderTeam(v) {
   });
   v.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
     const e = b.dataset.rm; const n = (P.assignCounts || {})[e] || 0;
-    $("#rmArea").innerHTML = `<div class="confirm"><p>Remove ${esc(e)}? They lose access now.${n ? ` Their ${n} papers become out of date; reassign them afterwards. Their decisions are kept.` : ""}</p><div class="row"><button class="danger" id="rmYes">Remove</button><button id="rmNo">Cancel</button></div></div>`;
+    showTeamBox(`<div class="confirm"><p>Remove ${esc(e)}? They lose access now.${n ? ` Their ${n} papers become out of date; reassign them afterwards. Their decisions are kept.` : ""}</p><div class="row"><button class="danger" id="rmYes">Remove</button><button id="rmNo">Cancel</button></div></div>`);
     $("#rmYes").onclick = () => saveProject({ emails: FB.arrayRemove(e) }); $("#rmNo").onclick = render;
   });
   v.querySelectorAll("[data-sel]").forEach(c => c.onchange = () => { if (c.checked) teamOff.delete(c.dataset.sel); else teamOff.add(c.dataset.sel); render(); });
