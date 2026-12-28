@@ -427,10 +427,12 @@ async function loadProjects() {
   closeProject(); myProjects = null; render();
   try {
     const a = await FB.getDoc(FB.doc(FB.D, "config", "admins")); admins = a.exists() ? a.data().uids || [] : null;
-    const snap = await FB.getDocs(FB.query(ref.projects(), FB.where("emails", "array-contains", me.email)));
+  } catch (e) { admins = admins === undefined ? [] : admins; }
+  // live, so a review appears as soon as its lead adds this email (no reload needed); closeProject() stops it
+  subs.push(FB.onSnapshot(FB.query(ref.projects(), FB.where("emails", "array-contains", me.email)), snap => {
     myProjects = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-  } catch (e) { fail(e); myProjects = []; }
-  render();
+    if (!PID) renderSoon();
+  }, e => { fail(e); myProjects = []; if (!PID) render(); }));
 }
 async function claimSite() {
   try { await FB.setDoc(FB.doc(FB.D, "config", "admins"), { uids: [me.uid] }); toast("Done. Only you can start reviews on this site."); loadProjects(); }
@@ -846,7 +848,7 @@ function renderHome(main) {
           <span class="muted small">${plural((p.emails || []).length, "member")} · ${plural(p.recordCount || 0, "record")}</span>
           ${m.total ? `<span class="row"><span class="bar" style="flex:1"><i style="width:${(100 * (m.done || 0) / m.total).toFixed(1)}%"></i></span><span class="mono small">${m.done || 0}/${m.total}</span></span>` : `<span class="muted small">No papers assigned to you yet</span>`}
         </button>`; }).join("")}</div>`
-      : `<p class="muted">No reviews yet. Ask your lead to add <b>${esc(me.email)}</b> to their review, then reload this page.</p>`}
+      : `<p class="muted">No reviews yet. You're signed in as <b>${esc(me.email)}</b>: ask your lead to add exactly this email to their review. It appears here by itself once they do. Wrong account? Tap Sign out and choose another.</p>`}
     </div>
     ${admins === null ? `<div class="panel"><h3>Set up this site</h3>
       <p class="muted">Nobody runs this site yet. Make yourself its admin so that only you can start reviews. Anyone else who signs in can only join reviews you add them to.</p>
